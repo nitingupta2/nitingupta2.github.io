@@ -777,6 +777,22 @@ dfCarat_clarity &lt;- dfInput %&gt;% group_by(clarity) %&gt;% summarise(carat = 
 <li><code>cut</code> does not show a clear trend, even for diamonds of similar weight.</li>
 </ul>
 <p>Diamonds with better grades seem cheaper overall because they are usually smaller. The median weight of an <em>I1</em> diamond is 1.07 carat. The median weight of an <em>IF</em> diamond is only 0.35 carat. So <code>carat</code> is a confounder: it is related to both <code>price</code> and the grades, and it hides the true effect of the grades. To measure the effect of <code>clarity</code> or <code>color</code>, we must compare diamonds of similar weight.</p>
+<p>The next plot shows this directly. It splits the diamonds into groups of about the same size by <code>carat</code>, and it shows the share of each <code>clarity</code> grade in each group:</p>
+<pre class="r"><code>eda_plot_composition(dfInput, &quot;carat&quot;, &quot;clarity&quot;, nBins = 20, minShare = 0) +
+  labs(x = &quot;carat&quot;, title = &quot;Share of each clarity grade, by carat&quot;)</code></pre>
+<p><img src="https://www.nitingupta.com/casestudies/diamonds-part1-eda/index_files/figure-html/clarity_by_carat-1.png" alt="" width="960" /></p>
+<pre class="r"><code># share of the best and the worst clarity grades among small and large diamonds
+clarity_share &lt;- function(vGrades, caratFilter) {
+  dfSize &lt;- dfInput %&gt;% filter(!is.na(carat), caratFilter(carat))
+  scales::percent(mean(dfSize$clarity %in% vGrades), accuracy = 1)
+}
+vBestClarity &lt;- c(&quot;VVS2&quot;, &quot;VVS1&quot;, &quot;IF&quot;)
+vWorstClarity &lt;- c(&quot;I1&quot;, &quot;SI2&quot;)</code></pre>
+<ul>
+<li>Among diamonds lighter than 0.5 carat, 35% have one of the three best grades (<em>VVS2</em>, <em>VVS1</em> or <em>IF</em>). Among diamonds of 1.5 carat or more, only 5% do.</li>
+<li>The two worst grades (<em>I1</em> and <em>SI2</em>) go the other way: 6% of the light diamonds and 34% of the heavy ones.</li>
+<li>Large stones without flaws are rare in nature, so large diamonds usually have a lower clarity than small ones. This is why the better grades look cheaper when we do not compare diamonds of similar weight.</li>
+</ul>
 <p>Next, let’s check whether <code>table</code> and <code>depth</code> affect <code>price</code> together with <code>color</code> and <code>clarity</code>:</p>
 <pre class="r"><code>dfFeatures &lt;- expand_grid(feat1 = c(&quot;depth&quot;,&quot;table&quot;), feat2 = c(&quot;color&quot;,&quot;clarity&quot;)) %&gt;% arrange(desc(feat2))
 cowplot::plot_grid(plotlist = map2(dfFeatures$feat1, dfFeatures$feat2, 

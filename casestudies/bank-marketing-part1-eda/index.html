@@ -732,37 +732,23 @@ ggplot(dfTarget, aes(x = y, y = n, fill = y)) +
 <li>Only 11.3% of the calls ended with a subscription. The two classes are very unequal in size (imbalanced).</li>
 <li>So a model that always predicts <em>no</em> would be right 88.7% of the time, but it would be useless. In Part 2, we use measures that are not fooled by this.</li>
 </ul>
-<p>In the rest of this post, we compare the subscription rate, the percentage of calls that ended with a <em>yes</em>, across the values of each feature. The dashed line in the plots is the overall rate of 11.3%. These functions make the plots:</p>
-<pre class="r"><code># subscription rate and number of calls for each category of a feature
-plot_rate &lt;- function(df, feature, sortByRate = TRUE, minCount = 30) {
-  dfRate &lt;- df %&gt;%
-    group_by(category = .data[[feature]]) %&gt;%
-    summarise(calls = n(), rate = mean(y == &quot;yes&quot;), .groups = &quot;drop&quot;) %&gt;%
-    filter(calls &gt;= minCount)
-  if (sortByRate) dfRate &lt;- dfRate %&gt;% mutate(category = fct_reorder(as.factor(category), rate))
-  ggplot(dfRate, aes(x = category, y = rate)) +
-    geom_col(fill = &quot;#00AED8&quot;) +
-    geom_hline(yintercept = mean(df$y == &quot;yes&quot;), lty = 2) +
-    geom_text(aes(label = scales::label_comma()(calls)), hjust = -0.1, size = 3, family = &quot;Roboto Condensed&quot;) +
-    scale_y_continuous(labels = scales::label_percent(), expand = expansion(mult = c(0, 0.25))) +
-    coord_flip() +
-    labs(x = NULL, y = &quot;Subscription rate&quot;, title = feature)
-}
-
-# subscription rate for bins of a numerical feature
-plot_rate_bins &lt;- function(df, feature, breaks, labels = NULL) {
-  df %&gt;%
-    mutate(bin = cut(.data[[feature]], breaks = breaks, labels = labels, include.lowest = TRUE, dig.lab = 5)) %&gt;%
-    plot_rate(&quot;bin&quot;, sortByRate = FALSE) +
-    labs(title = feature)
+<p>In the rest of this post, we compare the subscription rate, the percentage of calls that ended with a <em>yes</em>, across the values of each feature. The dashed line in the plots is the overall rate of 11.3%. This function makes the plots:</p>
+<pre class="r"><code># subscription rate for each category of a feature, with its 95% confidence interval, using nglib&#39;s eda_plot_rate().
+# breaks and labels cut a numerical feature into bins; otherwise eda_plot_rate() makes bins of equal size by itself.
+plot_rate &lt;- function(df, feature, breaks = NULL, labels = NULL, title = feature) {
+  if (!is.null(breaks)) {
+    df &lt;- df %&gt;% mutate(&quot;{feature}&quot; := cut(.data[[feature]], breaks = breaks, labels = labels, include.lowest = TRUE,
+                                           dig.lab = 5, ordered_result = TRUE))
+  }
+  eda_plot_rate(df, feature, &quot;y&quot;, event = &quot;yes&quot;, minCount = 30) +
+    labs(title = title, subtitle = NULL, x = NULL, y = &quot;Subscription rate&quot;)
 }</code></pre>
-<p>The numbers next to the bars are the numbers of calls. Categories with fewer than 30 calls are not shown, because their rates are not reliable.</p>
+<p>The numbers next to the categories are the numbers of calls. The black line on each bar is a 95% confidence interval: the range in which the true rate probably lies. A rate from a few hundred calls has a wide interval, and a rate from thousands of calls has a narrow one. When the intervals of two categories do not overlap, the difference between them is very unlikely to be chance. Categories with fewer than 30 calls are grey, because their rates are not reliable.</p>
 </div>
 </div>
 <div id="a-feature-we-cannot-use-call-duration" class="section level2">
 <h2>A Feature We Cannot Use: Call Duration</h2>
-<pre class="r"><code>plot_rate_bins(dfRaw, &quot;duration&quot;, breaks = c(0, 60, 120, 180, 300, 600, 5000)) +
-  labs(x = &quot;Length of the call (seconds)&quot;)</code></pre>
+<pre class="r"><code>plot_rate(dfRaw, &quot;duration&quot;, breaks = c(0, 60, 120, 180, 300, 600, 5000), title = &quot;duration (length of the call, in seconds)&quot;)</code></pre>
 <p><img src="https://www.nitingupta.com/casestudies/bank-marketing-part1-eda/index_files/figure-html/duration-1.png" alt="" width="768" /></p>
 <div id="whats-notable-2" class="section level4">
 <h4>What’s notable?</h4>
@@ -809,7 +795,7 @@ cowplot::plot_grid(plotlist = map(vFeaturesCatRaw, ~ eda_plot_column(dfRaw, .x))
 <h2>Bivariate Analysis: Each Feature and the Subscription Rate</h2>
 <div id="client-features" class="section level3">
 <h3>Client Features</h3>
-<pre class="r"><code>p1 &lt;- plot_rate_bins(dfRaw, &quot;age&quot;, breaks = c(17, 25, 30, 40, 50, 60, 100))
+<pre class="r"><code>p1 &lt;- plot_rate(dfRaw, &quot;age&quot;, breaks = c(17, 25, 30, 40, 50, 60, 100))
 p2 &lt;- plot_rate(dfRaw, &quot;job&quot;)
 p3 &lt;- plot_rate(dfRaw, &quot;marital&quot;)
 p4 &lt;- plot_rate(dfRaw, &quot;education&quot;)
@@ -829,15 +815,17 @@ cowplot::plot_grid(plotlist = list(p1, p2, p3, p4, p5, p6), ncol = 2)</code></pr
 </div>
 <div id="campaign-features" class="section level3">
 <h3>Campaign Features</h3>
-<pre class="r"><code>dfMonthOrder &lt;- dfRaw %&gt;% mutate(month = factor(month, levels = c(&quot;mar&quot;,&quot;apr&quot;,&quot;may&quot;,&quot;jun&quot;,&quot;jul&quot;,&quot;aug&quot;,&quot;sep&quot;,&quot;oct&quot;,&quot;nov&quot;,&quot;dec&quot;)),
-                                 day_of_week = factor(day_of_week, levels = c(&quot;mon&quot;,&quot;tue&quot;,&quot;wed&quot;,&quot;thu&quot;,&quot;fri&quot;)))
+<pre class="r"><code># ordered factors keep calendar order in the plots
+dfMonthOrder &lt;- dfRaw %&gt;% mutate(month = factor(month, levels = c(&quot;mar&quot;,&quot;apr&quot;,&quot;may&quot;,&quot;jun&quot;,&quot;jul&quot;,&quot;aug&quot;,&quot;sep&quot;,&quot;oct&quot;,&quot;nov&quot;,&quot;dec&quot;), ordered = TRUE),
+                                 day_of_week = factor(day_of_week, levels = c(&quot;mon&quot;,&quot;tue&quot;,&quot;wed&quot;,&quot;thu&quot;,&quot;fri&quot;), ordered = TRUE))
+dfDayRate &lt;- eda_plot_rate(dfMonthOrder, &quot;day_of_week&quot;, &quot;y&quot;, event = &quot;yes&quot;)$data
 p1 &lt;- plot_rate(dfRaw, &quot;contact&quot;)
-p2 &lt;- plot_rate(dfMonthOrder, &quot;month&quot;, sortByRate = FALSE)
-p3 &lt;- plot_rate(dfMonthOrder, &quot;day_of_week&quot;, sortByRate = FALSE)
-p4 &lt;- plot_rate_bins(dfRaw, &quot;campaign&quot;, breaks = c(1, 1.5, 2.5, 3.5, 5.5, 10.5, 60), labels = c(&quot;1&quot;, &quot;2&quot;, &quot;3&quot;, &quot;4-5&quot;, &quot;6-10&quot;, &quot;11+&quot;)) +
-  labs(title = &quot;campaign (calls in this campaign)&quot;)
-p5 &lt;- plot_rate_bins(dfRaw, &quot;previous&quot;, breaks = c(0, 0.5, 1.5, 2.5, 10), labels = c(&quot;0&quot;, &quot;1&quot;, &quot;2&quot;, &quot;3+&quot;)) +
-  labs(title = &quot;previous (calls before this campaign)&quot;)
+p2 &lt;- plot_rate(dfMonthOrder, &quot;month&quot;)
+p3 &lt;- plot_rate(dfMonthOrder, &quot;day_of_week&quot;)
+p4 &lt;- plot_rate(dfRaw, &quot;campaign&quot;, breaks = c(1, 1.5, 2.5, 3.5, 5.5, 10.5, 60), labels = c(&quot;1&quot;, &quot;2&quot;, &quot;3&quot;, &quot;4-5&quot;, &quot;6-10&quot;, &quot;11+&quot;),
+                title = &quot;campaign (calls in this campaign)&quot;)
+p5 &lt;- plot_rate(dfRaw, &quot;previous&quot;, breaks = c(0, 0.5, 1.5, 2.5, 10), labels = c(&quot;0&quot;, &quot;1&quot;, &quot;2&quot;, &quot;3+&quot;),
+                title = &quot;previous (calls before this campaign)&quot;)
 p6 &lt;- plot_rate(dfRaw, &quot;poutcome&quot;)
 cowplot::plot_grid(plotlist = list(p1, p2, p3, p4, p5, p6), ncol = 2)</code></pre>
 <p><img src="https://www.nitingupta.com/casestudies/bank-marketing-part1-eda/index_files/figure-html/bivariate_campaign-1.png" alt="" width="960" /></p>
@@ -846,10 +834,27 @@ cowplot::plot_grid(plotlist = list(p1, p2, p3, p4, p5, p6), ncol = 2)</code></pr
 <ul>
 <li>Clients called on a cell phone subscribe almost three times as often as clients called on a landline.</li>
 <li>The months with the fewest calls (March, September, October and December) have the highest rates, close to 50%. May, the busiest month, has the lowest rate. We look at this again in the next section.</li>
-<li>The day of the week makes little difference.</li>
+<li>The day of the week makes only a small difference. Calls on Monday succeed least often (9.9%), and calls on Thursday most often (12.1%). Their intervals do not overlap, so this small difference is real, but it is much smaller than the differences between months.</li>
 <li>Each extra call in the same campaign makes a <em>yes</em> less likely. Only 3% of the clients who were called more than 10 times subscribed.</li>
 <li>The more often a client was called in previous campaigns, the more likely a <em>yes</em>: these clients already know the bank.</li>
 <li>The result of the previous campaign is the strongest client-level signal: 65% of the clients who said yes before said yes again.</li>
+</ul>
+</div>
+</div>
+<div id="numerical-features-by-result" class="section level3">
+<h3>Numerical Features by Result</h3>
+<p>The bar plots above cut each numerical feature into bins. Another way to compare the calls that ended with <em>yes</em> and <em>no</em> is to draw the distribution (density) of each feature for each result. Each curve is scaled to its own result, so the small <em>yes</em> group is as visible as the large <em>no</em> group. Where the two curves are far apart, the feature separates the two results well:</p>
+<pre class="r"><code>eda_plot_density_by_class(dfRaw, c(&quot;age&quot;, &quot;emp.var.rate&quot;, &quot;cons.price.idx&quot;, &quot;cons.conf.idx&quot;, &quot;euribor3m&quot;, &quot;nr.employed&quot;), &quot;y&quot;,
+                          nCols = 3, plotTitle = &quot;Distributions of the numerical features for each result&quot;)</code></pre>
+<p><img src="https://www.nitingupta.com/casestudies/bank-marketing-part1-eda/index_files/figure-html/density_by_class-1.png" alt="" width="960" /></p>
+<pre class="r"><code># share of the calls with each result when the Euribor rate was below 2%
+dfLowEuribor &lt;- dfRaw %&gt;% group_by(y) %&gt;% summarise(low = mean(euribor3m &lt; 2))</code></pre>
+<div id="whats-notable-7" class="section level4">
+<h4>What’s notable?</h4>
+<ul>
+<li>The economic features separate the two results much better than <code>age</code>. 71% of the <em>yes</em> calls were made when the Euribor rate was below 2%, against only 28% of the <em>no</em> calls. Most of the <em>no</em> calls were made when the rate was near 5% and the number of employees was at its highest.</li>
+<li>The curves of the economic features have several narrow peaks, because these features have only a few distinct values, one for each month or quarter.</li>
+<li>The <em>yes</em> curve of <code>age</code> has more calls below 25 and above 60. This is the same pattern as in the bar plot of <code>age</code>.</li>
 </ul>
 </div>
 </div>
@@ -875,7 +880,7 @@ cowplot::plot_grid(plotlist = list(p1, p2), ncol = 1, align = &quot;v&quot;)</co
 <pre class="r"><code>eda_plot_correlation_matrix(dfRaw %&gt;% select(emp.var.rate, cons.price.idx, cons.conf.idx, euribor3m, nr.employed),
                             plotTitle = &quot;Correlation of the economic features&quot;)</code></pre>
 <p><img src="https://www.nitingupta.com/casestudies/bank-marketing-part1-eda/index_files/figure-html/economic_correlations-1.png" alt="" width="768" /></p>
-<div id="whats-notable-7" class="section level4">
+<div id="whats-notable-8" class="section level4">
 <h4>What’s notable?</h4>
 <ul>
 <li>In the first 23,000 or so calls, fewer than 1 in 10 calls ended with a <em>yes</em>. After the interest rate fell in late 2008 and 2009, the rate rose, and in the last blocks about half of the calls were successful. Fewer calls were made in that period, which explains why the quiet months had the highest rates.</li>
@@ -932,9 +937,7 @@ dfMonthCheck &lt;- dfDates %&gt;%
   scale_y_continuous(labels = scales::label_comma()) +
   scale_x_date(date_breaks = &quot;3 months&quot;, date_labels = &quot;%b %Y&quot;) +
   labs(x = NULL, y = &quot;Calls&quot;, title = &quot;Number of calls in each month&quot;)
-p2 &lt;- ggplot(dfMonthCheck, aes(x = year_month, y = rate)) +
-  geom_line(color = &quot;#F37735&quot;) + geom_point(aes(size = calls), color = &quot;#F37735&quot;, show.legend = FALSE) +
-  scale_y_continuous(labels = scales::label_percent()) +
+p2 &lt;- eda_plot_trend(dfDates, &quot;year_month&quot;, &quot;y&quot;, event = &quot;yes&quot;) +
   scale_x_date(date_breaks = &quot;3 months&quot;, date_labels = &quot;%b %Y&quot;) +
   labs(x = NULL, y = &quot;Subscription rate&quot;, title = &quot;Subscription rate in each month (point size: number of calls)&quot;)
 cowplot::plot_grid(plotlist = list(p1, p2), ncol = 1, align = &quot;v&quot;)</code></pre>
@@ -942,12 +945,107 @@ cowplot::plot_grid(plotlist = list(p1, p2), ncol = 1, align = &quot;v&quot;)</co
 <pre class="r"><code># share of the calls made in 2008, and the calls in October and December 2008
 pct_2008 &lt;- round(100 * mean(dfDates$year == 2008))
 calls_oct_dec_2008 &lt;- sum(dfMonthCheck$calls[dfMonthCheck$year_month %in% as.Date(c(&quot;2008-10-01&quot;, &quot;2008-12-01&quot;))])</code></pre>
-<div id="whats-notable-8" class="section level4">
+<div id="whats-notable-9" class="section level4">
 <h4>What’s notable?</h4>
 <ul>
 <li>67% of the calls were made in 2008, when fewer than 1 in 15 calls succeeded, except in October and December, which had only 77 calls between them.</li>
-<li>From the middle of 2009, the bank made far fewer calls, and more of them succeeded: in 2010, about half of the calls ended with a <em>yes</em>. Part of this change may come from the economy, and part from the bank calling different clients. The data cannot separate the two.</li>
+<li>From the middle of 2009, the bank made far fewer calls, and more of them succeeded: in 2010, about half of the calls ended with a <em>yes</em>. Part of this change may come from the economy, and part from the bank calling different clients. We look at this in the next section.</li>
 <li>So the behavior of clients changed over time. So a model that learns from the past may need to give more weight to the recent past. In Part 3, we compare training on a sliding window of the last 12 months with training on all the months so far.</li>
+</ul>
+</div>
+</div>
+<div id="did-the-bank-call-different-clients" class="section level3">
+<h3>Did the Bank Call Different Clients?</h3>
+<p>If the bank called different kinds of clients in the later months, the rate could rise even if each kind of client behaved the same as before. To check this, we first plot how the mix of clients changed from month to month. Each color shows the share of the calls in one category, and months with fewer than 10 calls are faded:</p>
+<pre class="r"><code>dfDates &lt;- dfDates %&gt;%
+  mutate(age_group = cut(age, breaks = c(0, 25, 40, 60, 100), labels = c(&quot;25 or less&quot;, &quot;26-40&quot;, &quot;41-60&quot;, &quot;over 60&quot;),
+                         ordered_result = TRUE))
+
+p1 &lt;- eda_plot_composition(dfDates, &quot;year_month&quot;, &quot;poutcome&quot;) +
+  labs(x = NULL, title = &quot;Result of the previous campaign (poutcome)&quot;)
+p2 &lt;- eda_plot_composition(dfDates, &quot;year_month&quot;, &quot;contact&quot;) +
+  labs(x = NULL, title = &quot;Type of phone (contact)&quot;)
+p3 &lt;- eda_plot_composition(dfDates, &quot;year_month&quot;, &quot;age_group&quot;, minShare = 0) +
+  labs(x = NULL, title = &quot;Age of the client&quot;)
+cowplot::plot_grid(plotlist = list(p1, p2, p3), ncol = 1, align = &quot;v&quot;)</code></pre>
+<p><img src="https://www.nitingupta.com/casestudies/bank-marketing-part1-eda/index_files/figure-html/client_mix-1.png" alt="" width="960" /></p>
+<pre class="r"><code># three periods: 2008, the first half of 2009, and the second half of 2009 with 2010
+dfPeriods &lt;- dfDates %&gt;%
+  mutate(period = case_when(year_month &lt; as.Date(&quot;2009-01-01&quot;) ~ &quot;2008&quot;,
+                            year_month &lt; as.Date(&quot;2009-07-01&quot;) ~ &quot;early 2009&quot;,
+                            TRUE ~ &quot;late 2009 and 2010&quot;))
+period_share &lt;- function(feature, category, periodName) {
+  round(100 * mean(dfPeriods[[feature]][dfPeriods$period == periodName] == category))
+}</code></pre>
+<p>The mix of clients changed a lot:</p>
+<ul>
+<li>In 2008, almost all the clients were new: 97% had not been called in a previous campaign. From late 2009, 25% of the calls went to clients who had said <em>yes</em> in a previous campaign, the group with the highest rate.</li>
+<li>In 2008, about half of the calls were to landlines. Later, most calls were to cell phones: 93% in early 2009 and 85% from late 2009.</li>
+<li>Clients over 60 were 0% of the calls in 2008, and 17% from late 2009.</li>
+</ul>
+<p>So the bank did call more of the clients who were the most likely to say yes. But did each kind of client also say yes more often? Here is the subscription rate in each month, with one line for each result of the previous campaign:</p>
+<pre class="r"><code>eda_plot_trend(dfDates, &quot;year_month&quot;, &quot;y&quot;, event = &quot;yes&quot;, feature_cat = &quot;poutcome&quot;) +
+  scale_x_date(date_breaks = &quot;3 months&quot;, date_labels = &quot;%b %Y&quot;) +
+  labs(x = NULL, y = &quot;Subscription rate&quot;, color = &quot;poutcome&quot;, title = &quot;Subscription rate in each month, by the result of the previous campaign&quot;)</code></pre>
+<p><img src="https://www.nitingupta.com/casestudies/bank-marketing-part1-eda/index_files/figure-html/rate_within_groups-1.png" alt="" width="960" /></p>
+<pre class="r"><code># rate of each period if the mix of poutcome and contact had stayed as in 2008 (direct standardization)
+dfWeights2008 &lt;- dfPeriods %&gt;%
+  filter(period == &quot;2008&quot;) %&gt;%
+  count(poutcome, contact) %&gt;%
+  mutate(weight = n / sum(n))
+dfStandardized &lt;- dfPeriods %&gt;%
+  group_by(period, poutcome, contact) %&gt;%
+  summarise(rate = mean(y == &quot;yes&quot;), .groups = &quot;drop&quot;) %&gt;%
+  inner_join(dfWeights2008, by = c(&quot;poutcome&quot;, &quot;contact&quot;)) %&gt;%
+  group_by(period) %&gt;%
+  summarise(rate_2008_mix = sum(rate * weight) / sum(weight)) %&gt;%
+  left_join(dfPeriods %&gt;% group_by(period) %&gt;% summarise(calls = n(), rate = mean(y == &quot;yes&quot;)), by = &quot;period&quot;)
+knitr::kable(dfStandardized %&gt;% transmute(Period = period, Calls = format(calls, big.mark = &quot;,&quot;),
+                                          `Subscription rate (%)` = round(100 * rate, 1),
+                                          `Rate with the 2008 mix of clients (%)` = round(100 * rate_2008_mix, 1)))</code></pre>
+<table>
+<colgroup>
+<col width="22%" />
+<col width="8%" />
+<col width="25%" />
+<col width="44%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Period</th>
+<th align="left">Calls</th>
+<th align="right">Subscription rate (%)</th>
+<th align="right">Rate with the 2008 mix of clients (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">2008</td>
+<td align="left">27,690</td>
+<td align="right">4.8</td>
+<td align="right">4.8</td>
+</tr>
+<tr class="even">
+<td align="left">early 2009</td>
+<td align="left">9,249</td>
+<td align="right">14.7</td>
+<td align="right">12.8</td>
+</tr>
+<tr class="odd">
+<td align="left">late 2009 and 2010</td>
+<td align="left">4,249</td>
+<td align="right">45.8</td>
+<td align="right">32.5</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>std_rate &lt;- function(periodName, column) round(100 * dfStandardized[[column]][dfStandardized$period == periodName], 1)</code></pre>
+<div id="whats-notable-10" class="section level4">
+<h4>What’s notable?</h4>
+<ul>
+<li>In every group, the rate rose. Even among the clients who had never been called before, the rate went from about 5% in 2008 to between 30% and 60% in 2010. From 2009, the clients with a successful previous campaign said yes most often.</li>
+<li>The table answers the question with numbers. The last column is the rate that each period would have had if the mix of <code>poutcome</code> and <code>contact</code> had stayed the same as in 2008 (each group keeps its own rate, but gets its 2008 share of the calls). In late 2009 and 2010, the actual rate was 45.8%, and with the 2008 mix it would still have been 32.5%. So the new mix of clients explains only a part of the rise from 4.8%. Most of it happened within each group of clients.</li>
+<li>The data does not show <em>why</em> clients in each group said yes more often. It could be the economy, or other changes in the bank’s choice of clients that the features do not record. Either way, the relationship between the features and the result changed over time, which is the reason for the tests on later calls in Part 2 and the sliding windows in Part 3.</li>
 </ul>
 </div>
 </div>
@@ -960,7 +1058,7 @@ calls_oct_dec_2008 &lt;- sum(dfMonthCheck$calls[dfMonthCheck$year_month %in% as.
   mutate(across(where(is.character), as.factor))
 eda_plot_association_matrix(dfAssoc, outlineVar = &quot;y&quot;, plotTitle = &quot;Association of features with each other and with y&quot;)</code></pre>
 <p><img src="https://www.nitingupta.com/casestudies/bank-marketing-part1-eda/index_files/figure-html/association_matrix-1.png" alt="" width="960" /></p>
-<div id="whats-notable-9" class="section level4">
+<div id="whats-notable-11" class="section level4">
 <h4>What’s notable?</h4>
 <ul>
 <li>The target <code>y</code> is most strongly associated with the economic features (about 0.3), with <code>poutcome</code>, <code>pdays</code> and <code>previous</code> (the history of previous campaigns), and with <code>month</code>. <code>job</code> and <code>contact</code> follow, with about 0.15.</li>

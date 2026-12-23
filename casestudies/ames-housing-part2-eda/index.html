@@ -666,6 +666,93 @@ cor_of &lt;- function(feature_name, method) round(dfCorMethods[[method]][dfCorMe
 </ul>
 </div>
 </div>
+<div id="sale-date-and-the-housing-market" class="section level3">
+<h3>Sale Date and the Housing Market</h3>
+<p>The properties were sold between January 2006 and July 2010. In these years, house prices in the United States fell sharply, and few new houses were built. Did this affect prices in Ames? To find out, we combine <code>YrSold</code> and <code>MoSold</code> into a sale date, and we group the sales by quarter (three months).</p>
+<p><code>SaleCondition</code> tells us the type of each sale. Most sales are <em>Normal</em>. A <em>Partial</em> sale is a new house that was not finished when it was sold, and an <em>Abnorml</em> (abnormal) sale includes sales by a bank after the owner could not pay the loan. The first plot shows the share of each type of sale in each quarter, and the second plot shows the median <code>SalePrice</code> for each type. The size of each point shows the number of sales:</p>
+<pre class="r"><code>dfSales &lt;- dfClean %&gt;% mutate(SaleDate = as.Date(paste(YrSold, MoSold, &quot;01&quot;, sep = &quot;-&quot;)))
+
+p1 &lt;- eda_plot_composition(dfSales, &quot;SaleDate&quot;, &quot;SaleCondition&quot;, dateUnit = &quot;quarter&quot;) +
+  labs(x = NULL, title = &quot;Share of each type of sale (SaleCondition) in each quarter&quot;)
+p2 &lt;- eda_plot_trend(dfSales, &quot;SaleDate&quot;, &quot;SalePrice&quot;, dateUnit = &quot;quarter&quot;, feature_cat = &quot;SaleCondition&quot;,
+                     yLabelsScale = scales::label_dollar()) +
+  labs(x = NULL, y = &quot;Median SalePrice&quot;, title = &quot;Median SalePrice in each quarter, by type of sale&quot;)
+cowplot::plot_grid(plotlist = list(p1, p2), ncol = 1, align = &quot;v&quot;)</code></pre>
+<p><img src="https://www.nitingupta.com/casestudies/ames-housing-part2-eda/index_files/figure-html/sale_date-1.png" alt="" width="960" /></p>
+<pre class="r"><code># by year: number of sales, share of new houses (Partial sales), median price of all sales and of Normal sales
+dfYears &lt;- dfSales %&gt;%
+  group_by(YrSold) %&gt;%
+  summarise(sales = n(), partial = 100 * mean(SaleCondition == &quot;Partial&quot;),
+            median_all = median(SalePrice), median_normal = median(SalePrice[SaleCondition == &quot;Normal&quot;]))
+knitr::kable(dfYears %&gt;% mutate(partial = round(partial, 1), across(starts_with(&quot;median&quot;), ~ scales::dollar(.x))),
+             col.names = c(&quot;Year&quot;, &quot;Sales&quot;, &quot;Partial sales (%)&quot;, &quot;Median SalePrice&quot;, &quot;Median SalePrice (Normal sales)&quot;))</code></pre>
+<table>
+<colgroup>
+<col width="6%" />
+<col width="7%" />
+<col width="23%" />
+<col width="21%" />
+<col width="41%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Year</th>
+<th align="right">Sales</th>
+<th align="right">Partial sales (%)</th>
+<th align="left">Median SalePrice</th>
+<th align="left">Median SalePrice (Normal sales)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">2006</td>
+<td align="right">619</td>
+<td align="right">13.9</td>
+<td align="left">$159,000</td>
+<td align="left">$155,000</td>
+</tr>
+<tr class="even">
+<td align="left">2007</td>
+<td align="right">689</td>
+<td align="right">12.6</td>
+<td align="left">$165,000</td>
+<td align="left">$156,000</td>
+</tr>
+<tr class="odd">
+<td align="left">2008</td>
+<td align="right">624</td>
+<td align="right">5.0</td>
+<td align="left">$161,000</td>
+<td align="left">$161,000</td>
+</tr>
+<tr class="even">
+<td align="left">2009</td>
+<td align="right">648</td>
+<td align="right">4.3</td>
+<td align="left">$160,850</td>
+<td align="left">$162,000</td>
+</tr>
+<tr class="odd">
+<td align="left">2010</td>
+<td align="right">339</td>
+<td align="right">3.8</td>
+<td align="left">$155,000</td>
+<td align="left">$159,000</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>year_value &lt;- function(year, column) dfYears[[column]][dfYears$YrSold == year]</code></pre>
+<div id="whats-notable-10" class="section level4">
+<h4>What’s notable?</h4>
+<ul>
+<li>In 2006 and 2007, 14% and 13% of the sales were new houses (<em>Partial</em>). From 2008, only about 4%. Fewer new houses were built and sold after the housing market crashed.</li>
+<li>The prices of the <em>Normal</em> sales hardly changed. Their median was $155,000 in 2006 and $162,000 in 2009. So the crash, which cut prices in many parts of the United States, had little effect on prices in Ames.</li>
+<li>New houses sell for much more than the other types: their median is usually above $200,000. Abnormal sales are usually cheaper than <em>Normal</em> sales.</li>
+<li>The median of all the sales went down a little in 2010, from $160,850 in 2009 to $155,000. But the data for 2010 ends in July, and fewer new houses were sold. So the overall median changes partly because the mix of sales changes, not because the same kind of house became cheaper. This is why we look at the types of sale separately.</li>
+<li>For models, this means that the sale date itself (<code>YrSold</code> and <code>MoSold</code>) tells us little about the price. <code>SaleCondition</code> is more useful, because it shows whether a house was new.</li>
+</ul>
+</div>
+</div>
 </div>
 <div id="multivariate-analysis-three-or-more-features-at-a-time" class="section level2">
 <h2>Multivariate Analysis: Three or More Features at a Time</h2>
@@ -703,7 +790,7 @@ bin_median &lt;- function(plotName, binNum, categoryName) {
   dfMedians &lt;- lBinMedians[[plotName]]
   scales::dollar(dfMedians$median[dfMedians$bin == binNum &amp; dfMedians$category == categoryName], accuracy = 1)
 }</code></pre>
-<div id="whats-notable-10" class="section level4">
+<div id="whats-notable-11" class="section level4">
 <h4>What’s notable?</h4>
 <ul>
 <li>The neighborhood is very important, even for properties of the same size. For the largest properties, the median <code>SalePrice</code> goes from <code>$161,000</code> in Type5 neighborhoods to <code>$327,000</code> in Type1 neighborhoods. Type1 neighborhoods have few or no properties in the smallest group, so the neighborhood and the size are also related.</li>
