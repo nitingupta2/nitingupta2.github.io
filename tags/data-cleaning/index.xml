@@ -35,7 +35,7 @@
 &lt;li&gt;&lt;a href=&#34;https://www.nitingupta.com/casestudies/ames-housing-part2-eda/&#34;&gt;Ames Housing - Part 2 - Walkthrough - An Exploratory Data Analysis&lt;/a&gt;&lt;/li&gt;
 &lt;li&gt;&lt;a href=&#34;https://www.nitingupta.com/casestudies/ames-housing-part3-models/&#34;&gt;Ames Housing - Part 3 - Closing the deal - Building Models&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;In this case study, we use the &lt;a href=&#34;http://www.amstat.org/publications/jse/v19n3/decock.pdf&#34;&gt;Ames Housing dataset&lt;/a&gt; to predict the sale prices of houses. The case study has three posts:&lt;/p&gt;
+&lt;p&gt;In this case study, we use the &lt;a href=&#34;https://jse.amstat.org/v19n3/decock.pdf&#34;&gt;Ames Housing dataset&lt;/a&gt; to predict the sale prices of houses. The case study has three posts:&lt;/p&gt;
 &lt;ol style=&#34;list-style-type: decimal&#34;&gt;
 &lt;li&gt;In this post, we build a data pipeline: a series of steps that fixes errors in the data, fills in missing values, creates new features and drops features that we do not need. At the end, we save the finalized dataset.&lt;/li&gt;
 &lt;li&gt;In &lt;a href=&#34;https://www.nitingupta.com/casestudies/ames-housing-part2-eda/&#34;&gt;Part 2&lt;/a&gt;, we explore the finalized dataset to find which features affect the sale price.&lt;/li&gt;
