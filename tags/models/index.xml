@@ -6615,13 +6615,9 @@ predictNextWords(&amp;quot;Beware the ides of march&amp;quot;)
 [1] &amp;quot;Predictions from 2grams: march,marching&amp;quot;
 [1] &amp;quot;Predictions from 1grams: march,marching,march&amp;#39;d,marches,marchioness&amp;quot;
 [1] &amp;quot;Top 3 Final Predictions: march,marching,march&amp;#39;d&amp;quot;&lt;/code&gt;&lt;/pre&gt;
-&lt;/div&gt;
-&lt;/div&gt;
-&lt;div id=&#34;shiny-app&#34; class=&#34;section level2&#34;&gt;
-&lt;h2&gt;Shiny App&lt;/h2&gt;
-&lt;p&gt;Finally, here’s a &lt;a href=&#34;https://nitingupta2-ptmapp.share.connect.posit.cloud/&#34;&gt;Shiny app&lt;/a&gt; that demos this predictive typing model.&lt;/p&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;The R markdown file for this post is available &lt;a href=&#34;https://github.com/nitingupta2/nitingupta2.github.io/blob/master/post/building-a-predictive-typing-model/&#34;&gt;here&lt;/a&gt;&lt;/em&gt;.&lt;/p&gt;
+&lt;/div&gt;
 &lt;/div&gt;
 </description>
     </item>

@@ -6338,14 +6338,6 @@ The latest one from 2016 pertains to the Day 1 and Day 2 narrative and the quick
     </item>
     
     <item>
-      <title>Predictive Typing Shiny App</title>
-      <link>https://www.nitingupta.com/project/predictive-typing/</link>
-      <pubDate>Thu, 27 Apr 2017 00:00:00 +0000</pubDate>
-      <guid>https://www.nitingupta.com/project/predictive-typing/</guid>
-      <description></description>
-    </item>
-    
-    <item>
       <title>Building a Predictive Typing Model</title>
       <link>https://www.nitingupta.com/post/building-a-predictive-typing-model/</link>
       <pubDate>Sat, 15 Apr 2017 00:00:00 +0000</pubDate>
@@ -8042,13 +8034,9 @@ predictNextWords(&amp;quot;Beware the ides of march&amp;quot;)
 [1] &amp;quot;Predictions from 2grams: march,marching&amp;quot;
 [1] &amp;quot;Predictions from 1grams: march,marching,march&amp;#39;d,marches,marchioness&amp;quot;
 [1] &amp;quot;Top 3 Final Predictions: march,marching,march&amp;#39;d&amp;quot;&lt;/code&gt;&lt;/pre&gt;
-&lt;/div&gt;
-&lt;/div&gt;
-&lt;div id=&#34;shiny-app&#34; class=&#34;section level2&#34;&gt;
-&lt;h2&gt;Shiny App&lt;/h2&gt;
-&lt;p&gt;Finally, here’s a &lt;a href=&#34;https://nitingupta2-ptmapp.share.connect.posit.cloud/&#34;&gt;Shiny app&lt;/a&gt; that demos this predictive typing model.&lt;/p&gt;
 &lt;hr /&gt;
 &lt;p&gt;&lt;em&gt;The R markdown file for this post is available &lt;a href=&#34;https://github.com/nitingupta2/nitingupta2.github.io/blob/master/post/building-a-predictive-typing-model/&#34;&gt;here&lt;/a&gt;&lt;/em&gt;.&lt;/p&gt;
+&lt;/div&gt;
 &lt;/div&gt;
 </description>
     </item>
